@@ -49,8 +49,14 @@ document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
     }
 
     showToast('Login realizado!', 'success');
-    if (loginSection) loginSection.style.display = 'none';
-    if (adminSection) adminSection.style.display = 'block';
+    if (loginSection) {
+      loginSection.classList.add('d-none');
+      loginSection.style.display = 'none';
+    }
+    if (adminSection) {
+      adminSection.classList.remove('d-none');
+      adminSection.style.display = 'block';
+    }
     loadProducts();
   } catch (err) {
     showToast(err.message || 'Erro ao fazer login', 'danger');

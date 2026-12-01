@@ -1,4 +1,9 @@
 {$VOLURYA_DOMAIN} {
     encode zstd gzip
+
+    # Bloqueia metricas no proxy publico.
+    @blocked_metrics path /metrics /metrics/*
+    respond @blocked_metrics 404
+
     reverse_proxy api:8080
 }

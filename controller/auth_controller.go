@@ -42,7 +42,11 @@ func (a *AuthController) Login(ctx *gin.Context) {
 
 	accessToken, refreshToken, err := a.authUsecase.Login(req.Email, req.Password)
 	if err != nil {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+		if errors.Is(err, usecase.ErrInvalidCredentials) {
+			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 
@@ -94,7 +98,10 @@ func (a *AuthController) Logout(ctx *gin.Context) {
 	// Lê refresh token do cookie para revogar no banco
 	refreshToken, _ := ctx.Cookie("refresh_token")
 	if refreshToken != "" {
-		_ = a.authUsecase.Logout(refreshToken)
+		if err := a.authUsecase.Logout(refreshToken); err != nil {
+			ctx.JSON(http.StatusInternalServerError, gin.H{"error": "failed to revoke session"})
+			return
+		}
 	}
 
 	clearAuthCookies(ctx)

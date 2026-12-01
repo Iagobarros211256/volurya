@@ -83,13 +83,16 @@ func (a *AuthUsecase) Login(email, password string) (string, string, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
 
 	user, err := a.userRepo.GetByEmail(email)
-	if err != nil || user == nil {
-		return "", "", errors.New("invalid credentials")
+	if err != nil {
+		return "", "", err
+	}
+	if user == nil {
+		return "", "", ErrInvalidCredentials
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
 	if err != nil {
-		return "", "", errors.New("invalid credentials")
+		return "", "", ErrInvalidCredentials
 	}
 
 	accessToken, err := auth.GenerateToken(user.ID, user.Role, config.GetAccessTokenDuration())

@@ -1,6 +1,8 @@
 package auth
 
 import (
+	cryptorand "crypto/rand"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"os"
@@ -89,15 +91,22 @@ func ValidateToken(tokenString string) (*Claims, error) {
 }
 
 func GenerateRefreshToken(userID int, role string, duration time.Duration) (string, time.Time, error) {
-	expiresAt := time.Now().Add(duration)
+	now := time.Now()
+	expiresAt := now.Add(duration)
+
+	var jtiBytes [32]byte
+	if _, err := cryptorand.Read(jtiBytes[:]); err != nil {
+		return "", time.Time{}, err
+	}
 
 	claims := Claims{
 		UserID: userID,
 		Role:   role,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        hex.EncodeToString(jtiBytes[:]),
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
-			NotBefore: jwt.NewNumericDate(time.Now()),
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
 		},
 	}
 

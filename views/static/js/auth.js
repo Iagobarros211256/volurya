@@ -335,13 +335,21 @@ async function logout() {
   }
 
   try {
-    await originalFetch(`${API_BASE}/logout`, {
+    const res = await originalFetch(`${API_BASE}/refresh/logout`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' }
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCSRFToken()
+      }
     });
+
+    if (!res.ok) {
+      throw new Error(`logout failed: HTTP ${res.status}`);
+    }
   } catch {
-    // logout local mesmo se o servidor falhar
+    showToast('Nao foi possivel encerrar a sessao. Tente novamente.', 'danger');
+    return;
   }
 
   invalidateAuthCache();

@@ -18,7 +18,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -100,13 +99,8 @@ func main() {
 		c.HTML(200, "adminpanel.html", gin.H{})
 	})
 
-	// Métricas protegidas por IP local apenas
-	router.GET("/metrics", func(c *gin.Context) {
-		ip := c.ClientIP()
-		if ip != "127.0.0.1" && ip != "::1" && !strings.HasPrefix(ip, "172.") {
-			c.AbortWithStatus(http.StatusForbidden)
-			return
-		}
+	// Metricas desabilitadas sem token Bearer configurado.
+	router.GET("/metrics", middleware.MetricsAccessGuard(os.Getenv("METRICS_BEARER_TOKEN")), func(c *gin.Context) {
 		promhttp.Handler().ServeHTTP(c.Writer, c.Request)
 	})
 
@@ -215,7 +209,7 @@ func main() {
 		public.POST("/signup", authLimiter.Middleware(), authController.Signup)
 		public.POST("/login", authLimiter.Middleware(), authController.Login)
 		public.POST("/refresh", refreshLimiter.Middleware(), authController.RefreshToken)
-		public.POST("/logout", authController.Logout)
+		public.POST("/refresh/logout", authController.Logout)
 		public.GET("/health", healthController.Health)
 		// Catálogo público: somente leitura.
 		public.GET("/products", productController.GetProducts)
