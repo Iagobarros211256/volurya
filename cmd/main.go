@@ -50,6 +50,12 @@ func main() {
 
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
+	if err := middleware.ConfigureTrustedProxy(
+		router, os.Getenv("TRUSTED_PROXY_IP"), os.Getenv("APP_ENV") == "production",
+	); err != nil {
+		slog.Error("configuracao invalida de proxy confiavel", "erro", err)
+		os.Exit(1)
+	}
 	router.Use(gin.Recovery())
 	router.Use(middleware.RequestID())
 	router.Use(middleware.RequestLogger())
