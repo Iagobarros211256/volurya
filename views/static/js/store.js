@@ -24,6 +24,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (data.length === 0) {
+      if (whatsappSalesEnabled) {
+        const emptyDescription = document.getElementById('store-empty-description');
+        const contactLink = document.getElementById('store-whatsapp-contact');
+        const message = 'Olá! Gostaria de consultar produtos oficiais da Volurya, tamanhos, preços e disponibilidade.';
+
+        emptyDescription.textContent = 'Estamos preparando o catálogo. Consulte produtos e disponibilidade diretamente pelo WhatsApp.';
+        contactLink.href = `${salesWhatsAppURL}?text=${encodeURIComponent(message)}`;
+        contactLink.classList.remove('d-none');
+      }
       noProducts.classList.remove('d-none');
       return;
     }
