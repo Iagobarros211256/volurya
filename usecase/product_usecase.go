@@ -81,16 +81,17 @@ func (pu *ProductUsecase) GetProducts(limitStr string, cursorStr string) ([]mode
 	return products, nextCursor, hasMore, nil
 }
 
+// CreateProduct mantém compatibilidade com chamadas sem contexto.
 func (pu *ProductUsecase) CreateProduct(userID int, product models.Product) (models.Product, error) {
+	return pu.CreateProductWithContext(context.Background(), userID, product)
+}
 
-	productId, err := pu.repo.CreateProduct(product, userID) // ← mudou para repo
+func (pu *ProductUsecase) CreateProductWithContext(ctx context.Context, userID int, product models.Product) (models.Product, error) {
+	valid, err := validateProductForCreate(userID, product)
 	if err != nil {
 		return models.Product{}, err
 	}
-
-	product.ID = productId
-	product.UserID = userID
-	return product, nil
+	return pu.repo.CreateProductWithContext(ctx, valid, userID)
 }
 
 func (pu *ProductUsecase) GetProductById(id_product int) (*models.Product, error) {

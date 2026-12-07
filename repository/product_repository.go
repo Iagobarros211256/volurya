@@ -2,6 +2,7 @@ package repository
 
 import (
 	"api/models"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -90,17 +91,14 @@ func (pr *ProductRepository) GetProducts(limit int, cursor *int) ([]models.Produ
 	return products, hasMore, nil
 }
 
+// CreateProduct preserva a assinatura antiga para chamadas existentes.
+// A API HTTP usa CreateProductWithContext para respeitar cancelamentos.
 func (pr *ProductRepository) CreateProduct(product models.Product, userID int) (int, error) {
-	var id int
-	err := pr.db.QueryRow(
-		`INSERT INTO products (user_id, name, description, price, stock)
-		 VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		userID, product.Name, product.Description, product.Price, product.Stock,
-	).Scan(&id)
+	created, err := pr.CreateProductWithContext(context.Background(), product, userID)
 	if err != nil {
-		return 0, fmt.Errorf("create product failed: %w", err)
+		return 0, err
 	}
-	return id, nil
+	return created.ID, nil
 }
 
 func (pr *ProductRepository) GetProductById(id int) (*models.Product, error) {

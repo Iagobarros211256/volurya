@@ -88,24 +88,25 @@ func (p *ProductController) GetProducts(ctx *gin.Context) {
 }
 
 func (p *ProductController) CreateProduct(ctx *gin.Context) {
-
 	var product models.Product
-	if err := ctx.BindJSON(&product); err != nil {
-		ctx.JSON(http.StatusBadRequest, err)
+	if err := ctx.ShouldBindJSON(&product); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "JSON de produto inválido"})
 		return
 	}
 
-	userID := ctx.GetInt("user_id") //  vem do middleware JWT
-
-	insertedProduct, err :=
-		p.productUsecase.CreateProduct(userID, product)
-
+	userID := ctx.GetInt("user_id") // vem do middleware JWT
+	created, err := p.productUsecase.CreateProductWithContext(ctx.Request.Context(), userID, product)
+	if errors.Is(err, usecase.ErrInvalidProduct) {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, err)
+		slog.Error("falha ao cadastrar produto", "error", err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "erro interno ao cadastrar produto"})
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, insertedProduct)
+	ctx.JSON(http.StatusCreated, created)
 }
 
 func (p *ProductController) GetProductById(ctx *gin.Context) {
