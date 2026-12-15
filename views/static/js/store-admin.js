@@ -63,6 +63,12 @@ document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
   }
 });
 
+// A API devolve o identificador do produto como id_product.
+function productIdOf(product) {
+  const id = product?.id_product;
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 // Carrega produtos
 async function loadProducts() {
   if (!productsList) return;
@@ -98,14 +104,15 @@ async function loadProducts() {
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-sm btn-warning me-1';
       editBtn.textContent = 'Editar';
-      editBtn.dataset.id = p.id;
+      const productId = productIdOf(p);
+      editBtn.dataset.id = productId ?? '';
       editBtn.addEventListener('click', () => editProduct(p));
 
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'btn btn-sm btn-danger';
       deleteBtn.textContent = 'Excluir';
-      deleteBtn.dataset.id = p.id;
-      deleteBtn.addEventListener('click', () => deleteProduct(p.id, p.name));
+      deleteBtn.dataset.id = productId ?? '';
+      deleteBtn.addEventListener('click', () => deleteProduct(productId, p.name));
 
       btnGroup.appendChild(editBtn);
       btnGroup.appendChild(deleteBtn);
@@ -156,6 +163,12 @@ productForm?.addEventListener('submit', async (e) => {
 
 // Editar produto
 function editProduct(product) {
+  const productId = productIdOf(product);
+  if (!productId) {
+    showToast('Produto sem identificador. Recarregue a página.', 'danger');
+    return;
+  }
+
   document.getElementById('productName').value = product.name;
   document.getElementById('productDesc').value = product.description || '';
   document.getElementById('productPrice').value = product.price;
@@ -176,7 +189,7 @@ function editProduct(product) {
       }
 
       try {
-        const res = await fetch(`${API_BASE}/products/${product.id}`, {
+        const res = await fetch(`${API_BASE}/products/${productId}`, {
           method: 'PUT',
           body: JSON.stringify({ name, description: desc, price, stock })
         });
@@ -188,7 +201,7 @@ function editProduct(product) {
         }
 
         showToast('Produto atualizado!', 'success');
-        productForm.reset();
+        productForm?.reset();
         saveBtn.textContent = 'Salvar';
         saveBtn.onclick = null;
         loadProducts();
@@ -210,6 +223,10 @@ function editProduct(product) {
 
 // Deletar produto com confirmação
 async function deleteProduct(id, name) {
+  if (!Number.isInteger(id) || id <= 0) {
+    showToast('Produto sem identificador. Recarregue a página.', 'danger');
+    return;
+  }
   if (!confirm(`Deletar "${name}"? Esta ação não pode ser desfeita.`)) return;
 
   try {
