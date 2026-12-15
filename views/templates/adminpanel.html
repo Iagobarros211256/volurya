@@ -104,24 +104,42 @@
         <div class="modal-body">
           <input type="hidden" id="productId">
           <div class="mb-3">
-            <label class="form-label">Nome <span class="text-danger">*</span></label>
+            <label class="form-label" for="productName">Nome <span class="text-danger">*</span></label>
             <input class="form-control bg-dark text-white border-secondary"
-              id="productName" required maxlength="255">
+              id="productName" required maxlength="160">
           </div>
           <div class="mb-3">
-            <label class="form-label">Descrição</label>
+            <label class="form-label" for="productDesc">Descrição</label>
             <input class="form-control bg-dark text-white border-secondary"
               id="productDesc" maxlength="500">
           </div>
-          <div class="mb-3">
-            <label class="form-label">Preço (R$) <span class="text-danger">*</span></label>
-            <input type="number" class="form-control bg-dark text-white border-secondary"
-              id="productPrice" required min="0.01" step="0.01">
+          <div class="mb-3" id="salesTypeGroup">
+            <label class="form-label" for="productSalesType">Modalidade</label>
+            <select class="form-select bg-dark text-white border-secondary" id="productSalesType">
+              <option value="standard">Venda normal</option>
+              <option value="preorder">Pré-venda (preço por tamanho)</option>
+            </select>
           </div>
-          <div class="mb-3">
-            <label class="form-label">Estoque <span class="text-danger">*</span></label>
+          <div class="mb-3" id="imageGroup">
+            <label class="form-label" for="productImage">Imagem</label>
+            <input class="form-control bg-dark text-white border-secondary"
+              id="productImage" placeholder="/static/imagens/arquivo.webp">
+            <div class="form-text text-secondary">Caminho de uma imagem já publicada em /static/imagens/ (jpg, png ou webp).</div>
+          </div>
+          <div class="mb-3" id="priceGroup">
+            <label class="form-label" for="productPrice">Preço (R$) <span class="text-danger">*</span></label>
+            <input class="form-control bg-dark text-white border-secondary"
+              id="productPrice" inputmode="decimal" placeholder="79,90">
+          </div>
+          <div class="mb-3" id="stockGroup">
+            <label class="form-label" for="productStock">Estoque <span class="text-danger">*</span></label>
             <input type="number" class="form-control bg-dark text-white border-secondary"
-              id="productStock" required min="0">
+              id="productStock" min="0" step="1">
+          </div>
+          <div class="mb-3 d-none" id="variantsSection">
+            <label class="form-label">Tamanhos e preços <span class="text-danger">*</span></label>
+            <div id="variantsList"></div>
+            <button type="button" class="btn btn-outline-light btn-sm" id="addVariantBtn">+ Tamanho</button>
           </div>
         </div>
         <div class="modal-footer border-secondary">
@@ -135,51 +153,5 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/static/js/auth.js"></script>
   <script src="/static/js/store-admin.js"></script>
-  <script>
-    // Reseta o modal para modo criação
-    function resetModal() {
-      document.getElementById('productId').value = '';
-      document.getElementById('productModalLabel').textContent = 'Novo Produto';
-      document.getElementById('saveProductBtn').textContent = 'Salvar';
-      document.getElementById('productName').value = '';
-      document.getElementById('productDesc').value = '';
-      document.getElementById('productPrice').value = '';
-      document.getElementById('productStock').value = '';
-      // Remove handler de update se existir
-      document.getElementById('saveProductBtn').onclick = saveProduct;
-    }
-
-    // Salvar produto (criar)
-    async function saveProduct() {
-      const name = document.getElementById('productName').value.trim();
-      const desc = document.getElementById('productDesc').value.trim();
-      const price = parseFloat(document.getElementById('productPrice').value);
-      const stock = parseInt(document.getElementById('productStock').value);
-
-      if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) {
-        showToast('Preencha corretamente todos os campos', 'danger');
-        return;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/products`, {
-          method: 'POST',
-          body: JSON.stringify({ name, description: desc, price, stock })
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          showToast(data.error || 'Erro ao criar produto', 'danger');
-          return;
-        }
-
-        showToast('Produto criado!', 'success');
-        bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
-        loadProducts();
-      } catch {
-        showToast('Erro de conexão', 'danger');
-      }
-    }
-  </script>
 </body>
 </html>
