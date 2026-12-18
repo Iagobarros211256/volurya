@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"testing"
@@ -40,6 +41,13 @@ func SetupTestDB(t *testing.T) *sql.DB {
 		t.Fatalf("configuração insegura do banco de testes: %v", err)
 	}
 
+	// go test ./... roda pacotes em paralelo, todos no mesmo banco.
+	// Sem esta trava, a limpeza de um pacote apaga os dados de outro.
+	// Registrada antes da limpeza: t.Cleanup roda em ordem inversa,
+	// então a trava só é solta depois de limpar e fechar o banco,
+	// mesmo se as migrations falharem.
+	t.Cleanup(lockTestDatabase(t, dsn))
+
 	db.SetMaxOpenConns(5)
 	db.SetMaxIdleConns(2)
 
@@ -54,4 +62,34 @@ func SetupTestDB(t *testing.T) *sql.DB {
 	})
 
 	return db
+}
+
+// testDatabaseLockKey identifica a trava consultiva dos testes de integração.
+const testDatabaseLockKey int64 = 0x766f6c7572796131 // "volurya1"
+
+// lockTestDatabase segura uma trava consultiva do PostgreSQL até o fim do
+// teste, serializando os testes de integração de pacotes diferentes.
+// A trava usa uma conexão própria para não ocupar o pool do teste.
+func lockTestDatabase(t *testing.T, dsn string) func() {
+	t.Helper()
+	lockDB, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatalf("abrir conexão da trava de testes: %v", err)
+	}
+	ctx := context.Background()
+	conn, err := lockDB.Conn(ctx)
+	if err != nil {
+		_ = lockDB.Close()
+		t.Fatalf("conectar para a trava de testes: %v", err)
+	}
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", testDatabaseLockKey); err != nil {
+		_ = conn.Close()
+		_ = lockDB.Close()
+		t.Fatalf("obter trava do banco de testes: %v", err)
+	}
+	return func() {
+		_, _ = conn.ExecContext(ctx, "SELECT pg_advisory_unlock($1)", testDatabaseLockKey)
+		_ = conn.Close()
+		_ = lockDB.Close()
+	}
 }
