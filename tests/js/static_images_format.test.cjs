@@ -12,12 +12,8 @@ const dir = path.join(__dirname, '..', '..', 'views', 'static', 'imagens');
 
 const EXPECTED = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp', '.gif': 'gif' };
 
-// Exceções conhecidas, aguardando decisão: são WebP com nome .jpg.
-// Converter para JPEG as deixaria cerca de 5 vezes maiores.
-const KNOWN_EXCEPTIONS = new Map([
-  ['VOLURYALOGO.jpg', 'webp'],
-  ['VOLURYACASARAO.jpg', 'webp']
-]);
+// Exceções conhecidas: nenhuma. Se surgir uma, registre aqui com o motivo.
+const KNOWN_EXCEPTIONS = new Map();
 
 function kindOf(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg';
@@ -56,4 +52,22 @@ test('as exceções conhecidas continuam existindo', () => {
   for (const name of KNOWN_EXCEPTIONS.keys()) {
     assert.ok(fs.existsSync(path.join(dir, name)), `${name} não existe mais`);
   }
+});
+
+test('toda imagem citada em templates e scripts existe', () => {
+  const root = path.join(__dirname, '..', '..');
+  const sources = [
+    ...fs.readdirSync(path.join(root, 'views', 'templates')).map(f => path.join('views', 'templates', f)),
+    ...fs.readdirSync(path.join(root, 'views', 'static', 'js')).map(f => path.join('views', 'static', 'js', f))
+  ].filter(f => /\.(html|js)$/.test(f));
+  const missing = [];
+  for (const rel of sources) {
+    // placeholder="..." é só texto de exemplo, como no campo Imagem do painel.
+    const text = fs.readFileSync(path.join(root, rel), 'utf8').replace(/placeholder="[^"]*"/g, '');
+    // Só referências entre aspas: nomes de arquivo podem ter espaço e parênteses.
+    for (const [, ref] of text.matchAll(/["'`](\/static\/imagens\/[^"'`]+)["'`]/g)) {
+      if (!fs.existsSync(path.join(root, 'views', ref.replace(/^\//, '')))) missing.push(`${rel}: ${ref}`);
+    }
+  }
+  assert.deepEqual(missing, []);
 });
