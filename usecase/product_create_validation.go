@@ -7,6 +7,7 @@ import (
 	"math"
 	"path"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -55,7 +56,9 @@ func isStaticCatalogImage(image string) bool {
 	return strings.HasPrefix(image, "/static/imagens/") &&
 		len(image) > len("/static/imagens/") &&
 		path.Clean(image) == image && !strings.Contains(image, "\\") &&
-		!strings.ContainsAny(image, "?#%") && validExt
+		!strings.ContainsAny(image, "?#%") && validExt &&
+		// O navegador descarta TAB e quebras de linha da URL; a vitrine recusa.
+		!strings.ContainsFunc(image, unicode.IsControl)
 }
 
 // normalizeProduct contém as regras comuns a criação e edição.

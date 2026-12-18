@@ -144,7 +144,7 @@ function parsePriceCents(raw) {
 
 // Mesma regra do backend: caminho estático limpo em /static/imagens/.
 function isValidStaticImage(path) {
-  if (!path.startsWith('/static/imagens/') || /[?#%\\]/.test(path)) return false;
+  if (!path.startsWith('/static/imagens/') || /[?#%\\\u0000-\u001f\u007f]/.test(path)) return false;
   if (!/\.(jpe?g|png|webp)$/i.test(path)) return false;
   const parts = path.split('/').slice(1);
   return parts.every(part => part !== '' && part !== '.' && part !== '..');

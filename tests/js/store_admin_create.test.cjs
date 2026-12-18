@@ -151,6 +151,8 @@ test('buildProductPayload recusa o que o backend recusaria', () => {
     'imagem com barra dupla': { ...base, imageUrl: '/static/imagens//x.png' },
     'imagem gif': { ...base, imageUrl: '/static/imagens/x.gif' },
     'imagem com query': { ...base, imageUrl: '/static/imagens/x.png?v=1' },
+    'imagem com TAB': { ...base, imageUrl: '/static/imagens/x\t.png' },
+    'imagem com barra invertida': { ...base, imageUrl: '/static/imagens/\\x.png' },
     'só a pasta': { ...base, imageUrl: '/static/imagens/' }
   };
   for (const [name, form] of Object.entries(cases)) {

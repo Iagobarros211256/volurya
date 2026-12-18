@@ -309,8 +309,3 @@ document.addEventListener('DOMContentLoaded', async () => {
     loading.style.display = 'none';
   }
 });
-
-function isValidImageUrl(url) {
-  if (!url) return false;
-  return url.startsWith('https://') || url.startsWith('/');
-}

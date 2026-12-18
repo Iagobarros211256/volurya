@@ -136,12 +136,6 @@ async function loadCart() {
   }
 }
 
-// Valida se a URL da imagem é segura
-function isValidImageUrl(url) {
-  if (!url) return false;
-  return url.startsWith('https://') || url.startsWith('/');
-}
-
 async function updateQuantity(itemId, quantity) {
   if (quantity <= 0) {
     await removeItem(itemId);

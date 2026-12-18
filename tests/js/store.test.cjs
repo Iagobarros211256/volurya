@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('views/static/js/store.js', 'utf8');
+// Como no store.html: image-url.js é carregado antes do store.js.
+const source = fs.readFileSync('views/static/js/image-url.js', 'utf8') + '\n' +
+  fs.readFileSync('views/static/js/store.js', 'utf8');
 
 class Element {
   constructor(tag = 'div') {
@@ -335,4 +337,25 @@ test('Pré-venda não oferece botão ativo de carrinho', async () => {
 
   assert.equal(button.disabled, true);
   assert.equal(button.textContent, 'Pré-venda indisponível neste modo');
+});
+
+test('imagem de outro domínio cai na foto padrão', async () => {
+  const cases = [
+    ['/static/imagens/volurya-camiseta-colapsu-prevenda.webp', '/static/imagens/volurya-camiseta-colapsu-prevenda.webp'],
+    ['//exemplo.invalid/x.png', '/static/imagens/camiseta-feminina-preta.jpg'],
+    ['/\\exemplo.invalid/x.png', '/static/imagens/camiseta-feminina-preta.jpg']
+  ];
+  for (const [imageUrl, expected] of cases) {
+    const container = await renderStore({
+      mode: 'whatsapp',
+      url: 'https://wa.me/5585999999999',
+      cartAvailable: false,
+      product: {
+        id_product: 1, name: 'Camiseta Volurya', description: '', price: 79.9,
+        stock: 1, image_url: imageUrl
+      }
+    });
+    const [img] = findAll(container, el => el.tagName === 'img');
+    assert.equal(img.src, expected, imageUrl);
+  }
 });
