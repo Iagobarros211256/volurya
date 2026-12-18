@@ -23,7 +23,43 @@ func validateProductForCreate(userID int, product models.Product) (models.Produc
 	if userID <= 0 {
 		return models.Product{}, invalidProduct("administrador não identificado")
 	}
+	valid, err := normalizeProduct(product, isStaticCatalogImage)
+	if err != nil {
+		return models.Product{}, err
+	}
+	valid.ID = 0
+	valid.UserID = userID
+	return valid, nil
+}
 
+// validateProductForUpdate aplica as mesmas regras da criação a uma edição.
+// A única diferença: a imagem atual é aceita mesmo fora de /static/imagens/,
+// porque pode ser uma URL do R2 gravada pelo fluxo de upload.
+func validateProductForUpdate(current models.Product, product models.Product) (models.Product, error) {
+	keepsCurrentImage := func(image string) bool {
+		return isStaticCatalogImage(image) || (current.ImageURL != "" && image == current.ImageURL)
+	}
+	valid, err := normalizeProduct(product, keepsCurrentImage)
+	if err != nil {
+		return models.Product{}, err
+	}
+	valid.ID = current.ID
+	valid.UserID = current.UserID
+	return valid, nil
+}
+
+// isStaticCatalogImage aceita só caminhos limpos de /static/imagens/.
+func isStaticCatalogImage(image string) bool {
+	ext := strings.ToLower(path.Ext(image))
+	validExt := ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp"
+	return strings.HasPrefix(image, "/static/imagens/") &&
+		len(image) > len("/static/imagens/") &&
+		path.Clean(image) == image && !strings.Contains(image, "\\") &&
+		!strings.ContainsAny(image, "?#%") && validExt
+}
+
+// normalizeProduct contém as regras comuns a criação e edição.
+func normalizeProduct(product models.Product, imageAllowed func(string) bool) (models.Product, error) {
 	product.Name = strings.TrimSpace(product.Name)
 	if product.Name == "" || utf8.RuneCountInString(product.Name) > 160 {
 		return models.Product{}, invalidProduct("nome deve conter de 1 a 160 caracteres")
@@ -50,16 +86,8 @@ func validateProductForCreate(userID int, product models.Product) (models.Produc
 
 	// Imagem local do catálogo; imagens R2 são atribuídas pelo fluxo de upload.
 	product.ImageURL = strings.TrimSpace(product.ImageURL)
-	if product.ImageURL != "" {
-		image := product.ImageURL
-		ext := strings.ToLower(path.Ext(image))
-		validExt := ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp"
-		if !strings.HasPrefix(image, "/static/imagens/") ||
-			len(image) <= len("/static/imagens/") ||
-			path.Clean(image) != image || strings.Contains(image, "\\") ||
-			strings.ContainsAny(image, "?#%") || !validExt {
-			return models.Product{}, invalidProduct("imagem deve ser um caminho estático válido")
-		}
+	if product.ImageURL != "" && !imageAllowed(product.ImageURL) {
+		return models.Product{}, invalidProduct("imagem deve ser um caminho estático válido")
 	}
 
 	if len(product.Variants) > 32 {
@@ -105,7 +133,5 @@ func validateProductForCreate(userID int, product models.Product) (models.Produc
 		// Preço-base coerente com a menor variante, evitando valor fictício.
 		product.Price = float64(minCents) / 100
 	}
-	product.ID = 0
-	product.UserID = userID
 	return product, nil
 }

@@ -233,22 +233,41 @@ test('modal: Novo Produto limpa os tamanhos de um cadastro anterior', () => {
   assert.ok(hidden(elements.variantsSection));
 });
 
-test('pré-venda na lista: Editar desabilitado e bloqueado', async () => {
+test('editar pré-venda: modal preenchido com os tamanhos e PUT com variantes', async () => {
   const preorder = {
-    id_product: 9, name: 'Pré-venda de teste', price: 69.9, stock: 0, sales_type: 'preorder',
-    variants: [{ id: 1, label: 'P', price_cents: 6990 }]
+    id_product: 9, name: 'Pré-venda de teste', description: 'desc', price: 69.9, stock: 0,
+    sales_type: 'preorder', image_url: '/static/imagens/volurya-camiseta-colapsu-prevenda.webp',
+    variants: [{ id: 1, label: 'P', price_cents: 6990 }, { id: 2, label: 'M', price_cents: 7490 }]
   };
   const { context, elements, calls, toasts } = loadAdmin({ products: [preorder] });
   await context.loadProducts();
   const row = elements['products-list'].children[0];
   const [editBtn] = row.children[1].children;
-  assert.equal(editBtn.disabled, true);
-  assert.match(row.children[0].textContent, /Pré-venda - 1 tamanho\(s\)/);
+  assert.equal(editBtn.disabled, false);
+  assert.match(row.children[0].textContent, /Pré-venda - 2 tamanho\(s\)/);
 
-  context.editProduct(preorder);
-  assert.equal(elements.saveProductBtn.onclick, null, 'não pode armar o PUT');
-  assert.equal(toasts.at(-1).type, 'danger');
-  assert.equal(calls.filter(c => c.method === 'PUT').length, 0);
+  editBtn.click();
+  assert.equal(elements.productModalLabel.textContent, 'Editar Produto');
+  assert.equal(elements.productSalesType.value, 'preorder');
+  assert.ok(!hidden(elements.variantsSection));
+  assert.ok(hidden(elements.priceGroup));
+  const rows = () => elements.variantsList.children;
+  assert.deepEqual(rows().map(r => [r.children[0].value, r.children[1].value]), [['P', '69,90'], ['M', '74,90']]);
+
+  rows()[1].children[1].type('79,90');   // muda o preço do M
+  elements.addVariantBtn.click();
+  rows()[2].children[0].type('GG');
+  rows()[2].children[1].type('84,90');
+  await elements.saveProductBtn.onclick();
+  await flush();
+
+  const put = calls.find(c => c.method === 'PUT');
+  assert.ok(put, 'PUT não foi chamado');
+  assert.equal(put.url, '/api/products/9');
+  assert.equal(put.body.sales_type, 'preorder');
+  assert.equal(put.body.image_url, '/static/imagens/volurya-camiseta-colapsu-prevenda.webp');
+  assert.deepEqual(put.body.variants.map(v => [v.label, v.price_cents]), [['P', 6990], ['M', 7990], ['GG', 8490]]);
+  assert.deepEqual(toasts.filter(t => t.type === 'danger'), []);
 });
 
 test('editar produto normal aceita preço com vírgula', async () => {
@@ -256,7 +275,8 @@ test('editar produto normal aceita preço com vírgula', async () => {
   const { context, elements, calls } = loadAdmin({ products: [product] });
   context.editProduct(product);
   assert.ok(hidden(elements.variantsSection));
-  assert.ok(hidden(elements.salesTypeGroup));
+  assert.equal(elements.productPrice.value, '79,90');
+  assert.equal(elements.productStock.value, '2');
   elements.productPrice.value = '89,90';
   await elements.saveProductBtn.onclick();
 
@@ -264,4 +284,37 @@ test('editar produto normal aceita preço com vírgula', async () => {
   assert.ok(put, 'PUT não foi chamado');
   assert.equal(put.url, '/api/products/5');
   assert.equal(put.body.price, 89.9);
+  assert.equal(put.body.stock, 2);
+  assert.equal(put.body.sales_type, 'standard');
+});
+
+test('editar mantém a imagem do R2 já gravada, mas recusa trocar por outra externa', async () => {
+  const r2 = 'https://imagens.exemplo.invalid/products/123.webp';
+  const product = { id_product: 5, name: 'Camiseta de teste', price: 79.9, stock: 2, sales_type: 'standard', image_url: r2 };
+  const { context, elements, calls, toasts } = loadAdmin({ products: [product] });
+
+  context.editProduct(product);
+  await elements.saveProductBtn.onclick();
+  assert.equal(calls.find(c => c.method === 'PUT')?.body.image_url, r2);
+
+  context.editProduct(product);
+  elements.productImage.value = 'https://imagens.exemplo.invalid/products/999.webp';
+  const before = calls.length;
+  await elements.saveProductBtn.onclick();
+  assert.equal(calls.length, before, 'não pode enviar imagem externa nova');
+  assert.equal(toasts.at(-1).type, 'danger');
+});
+
+test('Novo Produto depois de editar volta ao modo criação', async () => {
+  const product = { id_product: 5, name: 'Camiseta de teste', price: 79.9, stock: 2, sales_type: 'standard' };
+  const { context, elements, calls } = loadAdmin({ products: [product] });
+  context.editProduct(product);
+  context.resetModal();
+  assert.equal(elements.productModalLabel.textContent, 'Novo Produto');
+  assert.equal(elements.productName.value, '');
+  elements.productName.value = 'Outra camiseta';
+  elements.productPrice.value = '50';
+  elements.productStock.value = '1';
+  await elements.saveProductBtn.onclick();
+  assert.equal(calls.find(c => c.method !== 'GET')?.method, 'POST');
 });

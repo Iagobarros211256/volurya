@@ -156,54 +156,33 @@ func (p *ProductController) GetProductById(ctx *gin.Context) {
 }
 
 func (p *ProductController) UpdateProduct(ctx *gin.Context) {
-
-	id := ctx.Param("productId")
-	if id == "" {
-		response := models.Response{
-			Message: "Id do produto nao pode ser nulo",
-		}
-		ctx.JSON(http.StatusBadRequest, response)
+	productID, err := strconv.Atoi(ctx.Param("productId"))
+	if err != nil || productID <= 0 {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "id do produto inválido"})
 		return
 	}
 
-	productId, err := strconv.Atoi(id)
-	if err != nil {
-		response := models.Response{
-			Message: "Id do produto precisa ser um numero",
-		}
-		ctx.JSON(http.StatusBadRequest, response)
+	var product models.Product
+	if err := ctx.ShouldBindJSON(&product); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "JSON de produto inválido"})
 		return
 	}
 
-	var body struct {
-		Name        string  `json:"name"`
-		Description string  `json:"description"`
-		Price       float64 `json:"price"`
-		Stock       int     `json:"stock"`
-	}
-
-	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(http.StatusBadRequest, models.Response{
-			Message: "Body invalido",
-		})
+	updated, err := p.productUsecase.UpdateProductWithContext(ctx.Request.Context(), productID, product)
+	switch {
+	case errors.Is(err, usecase.ErrInvalidProduct):
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	case errors.Is(err, repository.ErrProductNotFound):
+		ctx.JSON(http.StatusNotFound, gin.H{"error": "produto não encontrado"})
+		return
+	case err != nil:
+		slog.Error("falha ao atualizar produto", "product_id", productID, "error", err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "erro interno ao atualizar produto"})
 		return
 	}
 
-	product, err := p.productUsecase.UpdateProduct(productId, body.Name, body.Description, body.Price, body.Stock)
-	if err != nil {
-		ctx.JSON(http.StatusBadRequest, err)
-		return
-	}
-
-	if product == nil {
-		response := models.Response{
-			Message: "Produto nao foi encontrado na base de dados",
-		}
-		ctx.JSON(http.StatusNotFound, response)
-		return
-	}
-
-	ctx.JSON(http.StatusOK, product)
+	ctx.JSON(http.StatusOK, updated)
 }
 
 func (p *ProductController) Delete(ctx *gin.Context) {

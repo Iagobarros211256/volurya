@@ -127,26 +127,6 @@ func (pr *ProductRepository) GetProductById(id int) (*models.Product, error) {
 	return &p, nil
 }
 
-func (pr *ProductRepository) UpdateProduct(id int, name, description string, price float64, stock int) (*models.Product, error) {
-	var p models.Product
-	err := pr.db.QueryRow(
-		`UPDATE products SET name = $1, description = $2, price = $3, stock = $4
-		 WHERE id = $5
-		 RETURNING id, user_id, name, description, price, stock, COALESCE(image_url, '')`,
-		name, description, price, stock, id,
-	).Scan(
-		&p.ID, &p.UserID, &p.Name, &p.Description,
-		&p.Price, &p.Stock, &p.ImageURL,
-	)
-	if err == sql.ErrNoRows {
-		return nil, ErrProductNotFound
-	}
-	if err != nil {
-		return nil, fmt.Errorf("update product %d failed: %w", id, err)
-	}
-	return &p, nil
-}
-
 func (pr *ProductRepository) Delete(id int) error {
 	var deletedID int
 	err := pr.db.QueryRow(

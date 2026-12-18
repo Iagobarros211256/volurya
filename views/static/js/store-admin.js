@@ -107,11 +107,6 @@ async function loadProducts() {
       editBtn.textContent = 'Editar';
       const productId = productIdOf(p);
       editBtn.dataset.id = productId ?? '';
-      if (isPreorder) {
-        // O PUT ainda não edita variantes: editar aqui gravaria um preço incoerente.
-        editBtn.disabled = true;
-        editBtn.title = 'Pré-venda ainda não pode ser editada pelo painel';
-      }
       editBtn.addEventListener('click', () => editProduct(p));
 
       const deleteBtn = document.createElement('button');
@@ -155,8 +150,14 @@ function isValidStaticImage(path) {
   return parts.every(part => part !== '' && part !== '.' && part !== '..');
 }
 
-// Monta o corpo do POST /products ou devolve { error } com a mensagem para o admin.
-function buildProductPayload(form) {
+// Converte centavos em "69,90" para preencher o modal.
+function formatCents(cents) {
+  return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, '0')}`;
+}
+
+// Monta o corpo do POST/PUT /products ou devolve { error } com a mensagem para o admin.
+// Na edição, a imagem já gravada (por exemplo, uma URL do R2) é aceita como está.
+function buildProductPayload(form, { currentImage = '' } = {}) {
   const name = String(form.name ?? '').trim();
   if (!name || name.length > 160) return { error: 'Informe um nome de até 160 caracteres.' };
 
@@ -164,7 +165,7 @@ function buildProductPayload(form) {
 
   const imageUrl = String(form.imageUrl ?? '').trim();
   if (imageUrl) {
-    if (!isValidStaticImage(imageUrl)) {
+    if (!isValidStaticImage(imageUrl) && !(currentImage && imageUrl === currentImage)) {
       return { error: 'Imagem deve ser um caminho como /static/imagens/arquivo.webp (jpg, png ou webp).' };
     }
     payload.image_url = imageUrl;
@@ -252,18 +253,15 @@ function toggle(id, visible) {
   document.getElementById(id)?.classList[visible ? 'remove' : 'add']('d-none');
 }
 
-// create: todos os campos de criação; edit: só o que o PUT aceita hoje.
-function setModalMode(mode) {
-  const preorder = mode === 'create' &&
-    document.getElementById('productSalesType')?.value === 'preorder';
-  toggle('salesTypeGroup', mode === 'create');
-  toggle('imageGroup', mode === 'create');
+// Pré-venda troca preço e estoque pela lista de tamanhos.
+function updateModalFields() {
+  const preorder = document.getElementById('productSalesType')?.value === 'preorder';
   toggle('variantsSection', preorder);
   toggle('priceGroup', !preorder);
   toggle('stockGroup', !preorder);
 }
 
-document.getElementById('productSalesType')?.addEventListener('change', () => setModalMode('create'));
+document.getElementById('productSalesType')?.addEventListener('change', updateModalFields);
 document.getElementById('addVariantBtn')?.addEventListener('click', addVariantRow);
 
 // Reseta o modal para criação (chamado pelo botão "Novo Produto").
@@ -276,7 +274,7 @@ function resetModal() {
   if (salesType) salesType.value = 'standard';
   variantRows.length = 0;
   renderVariants();
-  setModalMode('create');
+  updateModalFields();
 
   const title = document.getElementById('productModalLabel');
   if (title) title.textContent = 'Novo Produto';
@@ -287,7 +285,8 @@ function resetModal() {
   }
 }
 
-async function saveProduct() {
+// Criação (POST) e edição (PUT) usam o mesmo formulário e as mesmas regras.
+async function submitProduct({ productId = null, currentImage = '' } = {}) {
   const value = id => document.getElementById(id)?.value ?? '';
   const { payload, error } = buildProductPayload({
     name: value('productName'),
@@ -297,25 +296,26 @@ async function saveProduct() {
     price: value('productPrice'),
     stock: value('productStock'),
     variants: variantRows
-  });
+  }, { currentImage });
   if (error) {
     showToast(error, 'danger');
     return;
   }
 
+  const editing = productId !== null;
   try {
-    const res = await fetch(`${API_BASE}/products`, {
-      method: 'POST',
+    const res = await fetch(editing ? `${API_BASE}/products/${productId}` : `${API_BASE}/products`, {
+      method: editing ? 'PUT' : 'POST',
       body: JSON.stringify(payload)
     });
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      showToast(data.error || 'Erro ao criar produto', 'danger');
+      showToast(data.error || (editing ? 'Erro ao atualizar' : 'Erro ao criar produto'), 'danger');
       return;
     }
 
-    showToast('Produto criado!', 'success');
+    showToast(editing ? 'Produto atualizado!' : 'Produto criado!', 'success');
     bootstrap.Modal.getInstance(document.getElementById('productModal'))?.hide();
     loadProducts();
   } catch {
@@ -323,73 +323,47 @@ async function saveProduct() {
   }
 }
 
-// Editar produto
+function saveProduct() {
+  return submitProduct();
+}
+
+// Editar produto: abre o mesmo modal da criação, já preenchido.
 function editProduct(product) {
   const productId = productIdOf(product);
   if (!productId) {
     showToast('Produto sem identificador. Recarregue a página.', 'danger');
     return;
   }
-  if (product.sales_type === 'preorder') {
-    showToast('Pré-venda ainda não pode ser editada pelo painel.', 'danger');
-    return;
-  }
 
-  setModalMode('edit');
+  const set = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  const preorder = product.sales_type === 'preorder';
+  set('productName', product.name ?? '');
+  set('productDesc', product.description ?? '');
+  set('productSalesType', preorder ? 'preorder' : 'standard');
+  set('productImage', product.image_url ?? '');
+  set('productPrice', preorder ? '' : formatCents(Math.round(product.price * 100)));
+  set('productStock', preorder ? '' : String(product.stock ?? 0));
+
+  variantRows.length = 0;
+  for (const v of (preorder && Array.isArray(product.variants) ? product.variants : [])) {
+    variantRows.push({ label: v.label, price: formatCents(v.price_cents) });
+  }
+  renderVariants();
+  updateModalFields();
+
   const title = document.getElementById('productModalLabel');
   if (title) title.textContent = 'Editar Produto';
-
-  document.getElementById('productName').value = product.name;
-  document.getElementById('productDesc').value = product.description || '';
-  document.getElementById('productPrice').value = product.price;
-  document.getElementById('productStock').value = product.stock;
-
   const saveBtn = document.getElementById('saveProductBtn');
   if (saveBtn) {
     saveBtn.textContent = 'Atualizar';
-    saveBtn.onclick = async () => {
-      const name = document.getElementById('productName').value.trim();
-      const desc = document.getElementById('productDesc').value.trim();
-      // O campo de preço é texto (aceita vírgula): parseFloat("79,90") daria 79.
-      const cents = parsePriceCents(document.getElementById('productPrice').value);
-      const price = cents === null ? NaN : cents / 100;
-      const stock = parseInt(document.getElementById('productStock').value);
-
-      if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) {
-        showToast('Preencha corretamente todos os campos', 'danger');
-        return;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/products/${productId}`, {
-          method: 'PUT',
-          body: JSON.stringify({ name, description: desc, price, stock })
-        });
-
-        if (!res.ok) {
-          const data = await res.json();
-          showToast(data.error || 'Erro ao atualizar', 'danger');
-          return;
-        }
-
-        showToast('Produto atualizado!', 'success');
-        saveBtn.textContent = 'Salvar';
-        saveBtn.onclick = null;
-        loadProducts();
-
-        // Fecha modal se existir
-        const modal = bootstrap.Modal.getInstance(document.getElementById('productModal'));
-        if (modal) modal.hide();
-
-      } catch {
-        showToast('Erro de conexão', 'danger');
-      }
-    };
-
-    // Abre modal se existir
-    const modal = new bootstrap.Modal(document.getElementById('productModal'));
-    if (modal) modal.show();
+    saveBtn.onclick = () => submitProduct({ productId, currentImage: product.image_url ?? '' });
   }
+
+  const modal = new bootstrap.Modal(document.getElementById('productModal'));
+  modal.show();
 }
 
 // Deletar produto com confirmação

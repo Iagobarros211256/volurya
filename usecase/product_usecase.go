@@ -104,22 +104,21 @@ func (pu *ProductUsecase) GetProductById(id_product int) (*models.Product, error
 	return product, nil
 }
 
-func (pu *ProductUsecase) UpdateProduct(id_product int, Name string, Description string, Price float64, Stock int) (*models.Product, error) {
-	// essas regras nao serao necessarias agora mas no futuro e num ambiente de producao serao indispensaveis
-	if Price < 0 {
-		return nil, errors.New("price cannot be negative")
+// UpdateProductWithContext valida a edição com as mesmas regras da criação
+// e grava produto e tamanhos numa transação.
+func (pu *ProductUsecase) UpdateProductWithContext(ctx context.Context, productID int, product models.Product) (models.Product, error) {
+	if productID <= 0 {
+		return models.Product{}, invalidProduct("id do produto inválido")
 	}
-
-	if Stock < 0 {
-		return nil, errors.New("stock cannot be negative")
-	}
-
-	product, err := pu.repo.UpdateProduct(id_product, Name, Description, Price, Stock) // ← mudou para repo
+	current, err := pu.repo.GetProductById(productID)
 	if err != nil {
-		return nil, err
+		return models.Product{}, err
 	}
-
-	return product, nil
+	valid, err := validateProductForUpdate(*current, product)
+	if err != nil {
+		return models.Product{}, err
+	}
+	return pu.repo.UpdateProductWithContext(ctx, valid)
 }
 
 // delete one

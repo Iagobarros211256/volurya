@@ -3,6 +3,7 @@ package repository
 import (
 	"api/models"
 	"context"
+	"database/sql"
 	"fmt"
 )
 
@@ -30,19 +31,9 @@ func (pr *ProductRepository) CreateProductWithContext(ctx context.Context, produ
 	}
 
 	product.UserID = userID
-	saved := make([]models.ProductVariant, 0, len(product.Variants))
-	for _, variant := range product.Variants {
-		variant.ProductID = product.ID
-		err = tx.QueryRowContext(ctx, `
-            INSERT INTO product_variants (product_id, label, price_cents, display_order)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id
-        `, variant.ProductID, variant.Label, variant.PriceCents,
-			variant.DisplayOrder).Scan(&variant.ID)
-		if err != nil {
-			return models.Product{}, fmt.Errorf("insert product variant: %w", err)
-		}
-		saved = append(saved, variant)
+	saved, err := insertVariants(ctx, tx, product.ID, product.Variants)
+	if err != nil {
+		return models.Product{}, err
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -50,4 +41,23 @@ func (pr *ProductRepository) CreateProductWithContext(ctx context.Context, produ
 	}
 	product.Variants = saved
 	return product, nil
+}
+
+// insertVariants grava os tamanhos de um produto dentro da transação recebida.
+func insertVariants(ctx context.Context, tx *sql.Tx, productID int, variants []models.ProductVariant) ([]models.ProductVariant, error) {
+	saved := make([]models.ProductVariant, 0, len(variants))
+	for _, variant := range variants {
+		variant.ProductID = productID
+		err := tx.QueryRowContext(ctx, `
+            INSERT INTO product_variants (product_id, label, price_cents, display_order)
+            VALUES ($1, $2, $3, $4)
+            RETURNING id
+        `, variant.ProductID, variant.Label, variant.PriceCents,
+			variant.DisplayOrder).Scan(&variant.ID)
+		if err != nil {
+			return nil, fmt.Errorf("insert product variant: %w", err)
+		}
+		saved = append(saved, variant)
+	}
+	return saved, nil
 }
