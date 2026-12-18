@@ -87,10 +87,29 @@ func (p *ProductController) GetProducts(ctx *gin.Context) {
 	})
 }
 
+// maxProductBodyBytes cobre com folga o maior produto válido: nome,
+// descrição e 32 tamanhos ocupam poucos KB. Mesmo limite do webhook.
+const maxProductBodyBytes = 64 << 10
+
+// bindProductJSON lê o corpo com limite de tamanho.
+// Devolve false quando já respondeu com o erro.
+func bindProductJSON(ctx *gin.Context, product *models.Product) bool {
+	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, maxProductBodyBytes)
+	if err := ctx.ShouldBindJSON(product); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			ctx.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "corpo da requisição grande demais"})
+			return false
+		}
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "JSON de produto inválido"})
+		return false
+	}
+	return true
+}
+
 func (p *ProductController) CreateProduct(ctx *gin.Context) {
 	var product models.Product
-	if err := ctx.ShouldBindJSON(&product); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "JSON de produto inválido"})
+	if !bindProductJSON(ctx, &product) {
 		return
 	}
 
@@ -163,8 +182,7 @@ func (p *ProductController) UpdateProduct(ctx *gin.Context) {
 	}
 
 	var product models.Product
-	if err := ctx.ShouldBindJSON(&product); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "JSON de produto inválido"})
+	if !bindProductJSON(ctx, &product) {
 		return
 	}
 

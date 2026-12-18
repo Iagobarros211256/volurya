@@ -132,6 +132,7 @@ async function loadProducts() {
 
 const MAX_PRICE_CENTS = 9999999999; // NUMERIC(10,2) no banco
 const MAX_VARIANTS = 32;
+const MAX_DESCRIPTION = 1000; // maxDescriptionRunes no backend
 
 // Converte "69,90" ou "69.90" em centavos sem passar por float.
 function parsePriceCents(raw) {
@@ -161,7 +162,12 @@ function buildProductPayload(form, { currentImage = '' } = {}) {
   const name = String(form.name ?? '').trim();
   if (!name || name.length > 160) return { error: 'Informe um nome de até 160 caracteres.' };
 
-  const payload = { name, description: String(form.description ?? '').trim() };
+  const description = String(form.description ?? '').trim();
+  // Conta caracteres como o backend (utf8.RuneCountInString), não unidades UTF-16.
+  if ([...description].length > MAX_DESCRIPTION) {
+    return { error: `Descrição deve ter no máximo ${MAX_DESCRIPTION} caracteres.` };
+  }
+  const payload = { name, description };
 
   const imageUrl = String(form.imageUrl ?? '').trim();
   if (imageUrl) {

@@ -136,6 +136,7 @@ test('buildProductPayload recusa o que o backend recusaria', () => {
   const cases = {
     'sem nome': { ...base, name: '  ' },
     'nome com 161 caracteres': { ...base, name: 'x'.repeat(161) },
+    'descrição com 1001 caracteres': { ...base, description: 'ç'.repeat(1001) },
     'preço com três casas': { ...base, price: '10,999' },
     'preço zero': { ...base, price: '0' },
     'estoque fracionado': { ...base, stock: '1.5' },
@@ -319,4 +320,14 @@ test('Novo Produto depois de editar volta ao modo criação', async () => {
   elements.productStock.value = '1';
   await elements.saveProductBtn.onclick();
   assert.equal(calls.find(c => c.method !== 'GET')?.method, 'POST');
+});
+
+test('buildProductPayload aceita descrição de 1000 caracteres, inclusive acentuados e emoji', () => {
+  const { context } = loadAdmin();
+  const base = { name: 'Camiseta', salesType: 'standard', imageUrl: '', price: '10', stock: '1', variants: [] };
+  // 1000 emoji = 2000 unidades UTF-16, mas 1000 caracteres para o backend.
+  for (const description of ['ç'.repeat(1000), '🤘'.repeat(1000)]) {
+    const { error } = context.buildProductPayload({ ...base, description });
+    assert.equal(error, undefined);
+  }
 });

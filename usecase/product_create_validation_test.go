@@ -3,6 +3,7 @@ package usecase
 import (
 	"api/models"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -43,6 +44,7 @@ func TestValidateProductForCreateRejeicoes(t *testing.T) {
 		product models.Product
 	}{
 		{"sem usuário autenticado", 0, base},
+		{"descrição com 1001 caracteres", 7, models.Product{Name: "Camiseta", Price: 10, Description: strings.Repeat("ç", 1001)}},
 		{"sem nome", 7, models.Product{Price: 10}},
 		{"estoque negativo", 7, models.Product{Name: "Camiseta", Price: 10, Stock: -1}},
 		{"preço com três casas", 7, models.Product{Name: "Camiseta", Price: 10.123}},
@@ -66,5 +68,16 @@ func TestValidateProductForCreateRejeicoes(t *testing.T) {
 				t.Fatalf("esperado ErrInvalidProduct, recebido %v", err)
 			}
 		})
+	}
+}
+
+func TestValidateProductForCreateAceitaDescricaoNoLimite(t *testing.T) {
+	// 1000 caracteres de 2 bytes: o limite é em caracteres, não em bytes.
+	p, err := validateProductForCreate(7, models.Product{Name: "Camiseta", Price: 10, Description: strings.Repeat("ç", 1000)})
+	if err != nil {
+		t.Fatalf("descrição no limite recusada: %v", err)
+	}
+	if len(p.Description) != 2000 {
+		t.Fatalf("descrição alterada: %d bytes", len(p.Description))
 	}
 }

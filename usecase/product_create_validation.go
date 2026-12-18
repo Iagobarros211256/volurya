@@ -61,6 +61,9 @@ func isStaticCatalogImage(image string) bool {
 		!strings.ContainsFunc(image, unicode.IsControl)
 }
 
+// maxDescriptionRunes limita a descrição exibida na vitrine e na mensagem.
+const maxDescriptionRunes = 1000
+
 // normalizeProduct contém as regras comuns a criação e edição.
 func normalizeProduct(product models.Product, imageAllowed func(string) bool) (models.Product, error) {
 	product.Name = strings.TrimSpace(product.Name)
@@ -68,6 +71,9 @@ func normalizeProduct(product models.Product, imageAllowed func(string) bool) (m
 		return models.Product{}, invalidProduct("nome deve conter de 1 a 160 caracteres")
 	}
 	product.Description = strings.TrimSpace(product.Description)
+	if utf8.RuneCountInString(product.Description) > maxDescriptionRunes {
+		return models.Product{}, invalidProduct(fmt.Sprintf("descrição deve ter no máximo %d caracteres", maxDescriptionRunes))
+	}
 	product.SalesType = strings.ToLower(strings.TrimSpace(product.SalesType))
 	if product.SalesType == "" {
 		product.SalesType = models.SalesTypeStandard
