@@ -79,6 +79,7 @@
   </style>
   <link rel="stylesheet" href="/static/css/volurya-redesign.css">
   <link rel="stylesheet" href="/static/css/galeria-2026.css">
+  <link rel="stylesheet" href="/static/css/mascote.css">
 </head>
 <body class="bg-dark text-light vol-body vol-about-page">
 
@@ -148,6 +149,12 @@
 
   <!-- Membros -->
   <div class="container py-4">
+    <figure class="vol-mascote vol-mascote--centro" data-mascote data-falas='["Logo abaixo, os quatro que fazem esse barulho.","Eu fico nas baquetas. Eles ficam com o resto.","Peso, groove e identidade: tá tudo aqui."]'>
+      <figcaption class="vol-mascote-balao" data-mascote-balao aria-live="polite">Logo abaixo, os quatro que fazem esse barulho.</figcaption>
+      <button type="button" class="vol-mascote-botao" data-mascote-botao aria-label="Mascote da Volurya com baquetas. Clique para outra fala.">
+        <img src="/static/imagens/mascote/mascote-baquetas.webp" alt="" width="383" height="640" loading="lazy" decoding="async">
+      </button>
+    </figure>
     <h2 class="text-danger section-title text-center mb-5">THE BAND</h2>
     <div class="row row-cols-2 row-cols-md-4 g-4 text-center">
 
@@ -494,5 +501,6 @@
     });
   </script>
   <script defer src="/static/js/galeria-2026.js"></script>
+  <script defer src="/static/js/mascote.js"></script>
 </body>
 </html>

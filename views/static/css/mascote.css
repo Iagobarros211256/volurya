@@ -1,0 +1,39 @@
+/* Mascote do site: personagem chibi com balão de fala.
+   Cada página mostra a mascote com um instrumento diferente. */
+.vol-mascote { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin: 0; }
+.vol-mascote-balao {
+  position: relative; max-width: 250px; margin: 0;
+  background: var(--vol-paper, #f2f0eb); color: var(--vol-black, #080808);
+  font-family: var(--vol-body, 'Manrope', Arial, sans-serif); font-weight: 700; font-size: 15px; line-height: 1.35;
+  padding: 10px 14px; border: 2px solid var(--vol-red, #d90920); border-radius: 14px;
+}
+.vol-mascote-balao::after {
+  content: ''; position: absolute; right: 46px; bottom: -11px;
+  border: 10px solid transparent; border-bottom: 0; border-top-color: var(--vol-red, #d90920);
+}
+.vol-mascote-botao { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 12px; }
+.vol-mascote-botao:focus-visible { outline: 3px solid var(--vol-red-bright, #fa2638); outline-offset: 4px; }
+.vol-mascote img { display: block; width: auto; height: clamp(170px, 22vw, 240px); }
+.vol-mascote--reage img { animation: vol-mascote-pulo .45s ease-out; }
+@keyframes vol-mascote-pulo {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-10px) rotate(-3deg); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vol-mascote--reage img { animation: none; }
+}
+
+/* Home: numa linha abaixo do vídeo, à direita, com o balão à esquerda.
+   Fora do painel "Toque o play" para não esticar a grade do vídeo. */
+.vol-mascote--linha .vol-mascote-balao { max-width: 290px; }
+.vol-mascote--linha { flex-direction: row; align-items: center; justify-content: flex-end; margin-top: 20px; }
+.vol-mascote--linha .vol-mascote-balao::after {
+  right: -11px; bottom: auto; top: 50%; transform: translateY(-50%);
+  border: 10px solid transparent; border-right: 0; border-left-color: var(--vol-red, #d90920);
+}
+
+/* Sobre: centralizada, antes dos integrantes. */
+.vol-mascote--centro { align-items: center; margin: 0 auto 32px; }
+.vol-mascote--centro .vol-mascote-balao { text-align: center; }
+.vol-mascote--centro .vol-mascote-balao::after { right: auto; left: 50%; transform: translateX(-50%); }
