@@ -76,9 +76,11 @@ test('JSON inválido, lista com uma fala só ou itens vazios não quebram a pág
   }
 });
 
-test('Home e Sobre têm a mascote com instrumentos diferentes e a fala inicial dentro da lista', () => {
+const PAGINAS = ['views/templates/index.html', 'views/templates/about.html', 'views/templates/store.html'];
+
+test('cada página tem a mascote com um instrumento diferente e a fala inicial dentro da lista', () => {
   const instrumentos = new Set();
-  for (const page of ['views/templates/index.html', 'views/templates/about.html']) {
+  for (const page of PAGINAS) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /\/static\/css\/mascote\.css/, `${page} sem mascote.css`);
     assert.match(html, /\/static\/js\/mascote\.js/, `${page} sem mascote.js`);
@@ -90,5 +92,17 @@ test('Home e Sobre têm a mascote com instrumentos diferentes e a fala inicial d
     assert.equal(falas[0], inicial, `${page}: a fala inicial precisa ser a primeira da lista`);
     instrumentos.add(fig[2].match(/mascote-([a-z]+)\.webp/)[1]);
   }
-  assert.equal(instrumentos.size, 2, 'cada página deve ter um instrumento diferente');
+  assert.equal(instrumentos.size, PAGINAS.length, 'cada página deve ter um instrumento diferente');
+});
+
+test('loja: a mascote só aparece com a loja vazia e não fala de produto, preço nem estoque', () => {
+  const html = fs.readFileSync(path.join(root, 'views/templates/store.html'), 'utf8');
+  const vazio = html.match(/<div id="no-products"[^>]*>([\s\S]*?)<h3>/);
+  assert.ok(vazio, 'caixa de loja vazia não encontrada');
+  assert.match(vazio[1], /data-mascote /, 'a mascote da loja deve ficar dentro de #no-products');
+  const falas = JSON.parse(html.match(/data-falas='([^']+)'/)[1]);
+  for (const fala of falas) {
+    assert.doesNotMatch(fala, /R\$|\d|preço|estoque|tamanho|camiseta|disponív/i, `fala com informação comercial: ${fala}`);
+  }
+  assert.ok(html.indexOf('/static/js/mascote.js') > html.indexOf('/static/js/store.js'), 'mascote.js depois de store.js');
 });

@@ -13,6 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/styles.css">
   <link rel="stylesheet" href="/static/css/volurya-redesign.css">
+  <link rel="stylesheet" href="/static/css/mascote.css">
 </head>
 <body class="vol-body vol-store-page">
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -56,7 +57,14 @@
           data-sales-whatsapp-url="{{.salesWhatsAppURL}}"
           data-sales-mode="{{.salesMode}}"
           data-cart-available="{{.cartAvailable}}"></div>
-        <div id="no-products" class="vol-empty-state d-none" role="status"><span aria-hidden="true">✳</span><h3>NENHUM PRODUTO POR ENQUANTO.</h3><p id="store-empty-description">O catálogo está vazio. Volte em breve.</p><a id="store-whatsapp-contact" class="btn btn-success mt-3 d-none" target="_blank" rel="noopener noreferrer">Consultar pelo WhatsApp</a></div>
+        <div id="no-products" class="vol-empty-state d-none" role="status">
+          <figure class="vol-mascote vol-mascote--centro vol-mascote--vazio" data-mascote data-falas='["Por aqui, a prateleira ainda tá vazia.","Enquanto isso, eu seguro o groove no baixo.","Quando tiver novidade, ela aparece bem aqui."]'>
+            <figcaption class="vol-mascote-balao" data-mascote-balao aria-live="polite">Por aqui, a prateleira ainda tá vazia.</figcaption>
+            <button type="button" class="vol-mascote-botao" data-mascote-botao aria-label="Mascote da Volurya com baixo. Clique para outra fala.">
+              <img src="/static/imagens/mascote/mascote-baixo.webp" alt="" width="424" height="640" loading="lazy" decoding="async">
+            </button>
+          </figure>
+          <h3>NENHUM PRODUTO POR ENQUANTO.</h3><p id="store-empty-description">O catálogo está vazio. Volte em breve.</p><a id="store-whatsapp-contact" class="btn btn-success mt-3 d-none" target="_blank" rel="noopener noreferrer">Consultar pelo WhatsApp</a></div>
       </div>
     </section>
   </main>
@@ -68,5 +76,6 @@
   <script src="/static/js/auth.js"></script>
   <script src="/static/js/image-url.js"></script>
   <script src="/static/js/store.js"></script>
+  <script src="/static/js/mascote.js"></script>
 </body>
 </html>

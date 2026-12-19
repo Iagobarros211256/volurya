@@ -37,3 +37,6 @@
 .vol-mascote--centro { align-items: center; margin: 0 auto 32px; }
 .vol-mascote--centro .vol-mascote-balao { text-align: center; }
 .vol-mascote--centro .vol-mascote-balao::after { right: auto; left: 50%; transform: translateX(-50%); }
+
+/* Loja vazia: dentro da caixa "Nenhum produto", no lugar do símbolo ✳. */
+.vol-mascote--vazio { margin-bottom: 12px; }
