@@ -76,7 +76,7 @@ test('JSON inválido, lista com uma fala só ou itens vazios não quebram a pág
   }
 });
 
-const PAGINAS = ['views/templates/index.html', 'views/templates/about.html', 'views/templates/store.html'];
+const PAGINAS = ['views/templates/index.html', 'views/templates/about.html', 'views/templates/store.html', 'views/templates/404.html'];
 
 test('cada página tem a mascote com um instrumento diferente e a fala inicial dentro da lista', () => {
   const instrumentos = new Set();

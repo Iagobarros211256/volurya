@@ -40,3 +40,6 @@
 
 /* Loja vazia: dentro da caixa "Nenhum produto", no lugar do símbolo ✳. */
 .vol-mascote--vazio { margin-bottom: 12px; }
+
+/* 404: no lugar do logo apagado, abaixo dos botões. */
+.vol-mascote--perdida { margin-bottom: 0; }
